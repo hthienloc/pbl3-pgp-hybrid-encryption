@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Mô phỏng trực quan PGP Hybrid (RSA-512 + AES-128-GCM) bằng NiceGUI.
+Mô phỏng trực quan mã hóa lai dựa trên nguyên lý OpenPGP (RSA-512 + AES-128-GCM) bằng NiceGUI.
 - Trang '/'           : Sơ đồ kiến trúc SVG tương tác (click node/link để xem giải thích & dữ liệu thật).
 - Trang '/algorithms' : Chi tiết 5 khối thuật toán nối liền dữ liệu thật từ trên xuống dưới.
 """
@@ -326,7 +326,7 @@ def render_header(current_page: str):
         with ui.row().classes("items-center gap-3"):
             ui.icon("hub", size="1.4rem").classes("text-indigo-400")
             with ui.column().classes("gap-0"):
-                ui.label("PGP Hybrid Simulator (RSA-512 + AES-128-GCM)").classes("text-sm font-bold leading-tight")
+                ui.label("Hybrid Encryption Simulator (RSA-512 + AES-128-GCM)").classes("text-sm font-bold leading-tight")
                 ui.label("PBL3: Mạng máy tính • Nhóm 7").classes("text-[11px] text-slate-400")
             with ui.row().classes("gap-1 ml-4 bg-slate-800 p-1 rounded-lg border border-slate-700"):
                 ui.button(
@@ -923,7 +923,7 @@ def page_integrated():
                 with ui.row().classes("w-full items-center justify-between pb-2 mb-1 border-b border-slate-200/70"):
                     with ui.row().classes("items-center gap-2"):
                         ui.icon("schema", size="1.2rem").classes("text-indigo-600")
-                        ui.label("Kiến trúc truyền tin PGP Hybrid (Click khối hoặc mũi tên để kiểm tra)").classes("text-xs font-bold text-slate-800")
+                        ui.label("Mô phỏng mã hóa lai (Click khối hoặc mũi tên để kiểm tra)").classes("text-xs font-bold text-slate-800")
                     with ui.row().classes("items-center gap-2 text-[10px] font-semibold text-slate-500"):
                         ui.label("● Xanh: Xong").classes("text-emerald-600")
                         ui.label("● Vàng: Đang chạy").classes("text-amber-600")
@@ -1586,4 +1586,4 @@ def page_algorithms():
 
 
 if __name__ in {"__main__", "__mp_main__"}:
-    ui.run(title="PGP Hybrid Simulator & Algorithms", port=8080, reload=False, show=False)
+    ui.run(title="Hybrid Encryption Simulator & Algorithms", port=8080, reload=False, show=False)
