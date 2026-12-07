@@ -78,8 +78,8 @@ DIAGRAM_META = {
     "node_aes_enc": {
         "title": "Mã hóa AES-128-GCM",
         "kind": "Khối xử lý phía Alice",
-        "desc": "Mã hóa M bằng AES-CTR với Nonce 12B và tính thẻ xác thực GHASH trên trường GF(2^128).",
-        "formula": "C_i = P_i ⊕ AES_K(CB_i)  |  Tag = X_m ⊕ AES_K(J_0)",
+        "desc": "Mã hóa M bằng AES-CTR với Nonce 12B và tính thẻ xác thực GCM trên trường GF(2^128).",
+        "formula": "C_i = P_i ⊕ AES_K(CB_i)  |  Tag = S ⊕ AES_K(J_0)",
     },
     "node_rsa_enc": {
         "title": "Mã hóa RSA khóa K",
@@ -106,10 +106,10 @@ DIAGRAM_META = {
         "formula": "K' = (C_key)^d mod n ≡ K mod n",
     },
     "node_aes_dec": {
-        "title": "Kiểm thực GHASH & Giải mã AES",
+        "title": "Giải mã và xác thực AES-GCM",
         "kind": "Khối xử lý phía Bob",
-        "desc": "Tính lại GHASH_computed từ C_data và K'. Chỉ giải mã CTR nếu GHASH khớp Tag; ngược lại hủy gói tin.",
-        "formula": "Verify(GHASH(C_data) == Tag) → P_i = C_i ⊕ AES_K'(CB_i)",
+        "desc": "Sử dụng khóa phiên K', Nonce và bản mã để giải mã AES-GCM và kiểm tra thẻ xác thực. Chỉ xuất bản rõ M' khi Tag hợp lệ, ngược lại từ chối gói tin.",
+        "formula": "Tag' = S' ⊕ AES_K'(J_0)  |  Tag' == Tag → Chấp nhận M'",
     },
     "node_m_out": {
         "title": "Bản rõ khôi phục M'",
@@ -167,16 +167,16 @@ DIAGRAM_META = {
         "formula": "Priv(d, n) → K' = (C_key)^d mod n",
     },
     "link_k_dec": {
-        "title": "Luồng K' → GHASH & AES Decrypt",
+        "title": "Luồng K' → Giải mã & xác thực AES-GCM",
         "kind": "Liên kết khóa khôi phục",
         "desc": "Chuyển khóa phiên K' vừa giải mã từ RSA sang bộ giải mã AES-128-GCM để kiểm tra Tag và giải mã.",
-        "formula": "K' (16B) → AES-128-GCM Decrypt",
+        "formula": "K' (16B) → AES-128-GCM Decrypt & Verify",
     },
     "link_net_aes": {
-        "title": "Luồng (IV, C_data, Tag) → GHASH & AES Decrypt",
+        "title": "Luồng (IV, C_data, Tag) → Giải mã & xác thực AES-GCM",
         "kind": "Liên kết bản mã nhận",
-        "desc": "Bob lấy trực tiếp IV, C_data và Tag từ gói tin TCP (có thể đã bị MITM sửa bit) để đối chiếu GHASH.",
-        "formula": "JSON['IV', 'C_data', 'Tag'] → GHASH Verify",
+        "desc": "Bob lấy trực tiếp IV, C_data và Tag từ gói tin TCP (có thể đã bị sửa 1 byte bản mã) để giải mã và kiểm tra Tag.",
+        "formula": "JSON['IV', 'C_data', 'Tag'] → AES-GCM Decrypt & Verify",
     },
     "link_aes_mout": {
         "title": "Luồng AES Decrypt → Bản rõ M'",
@@ -205,6 +205,7 @@ _MATH_SUB_MAP = {
     "M_bytes": ("M", "bytes"),
     "P_bytes": ("P", "bytes"),
     "GHASH_computed": ("GHASH", "computed"),
+    "len_64": ("len", "64"),
     "d_eve": ("d", "eve"),
     "CB_{i-1}": ("CB", "i-1"),
     "CB_i": ("CB", "i"),
