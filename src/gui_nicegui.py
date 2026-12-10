@@ -102,8 +102,8 @@ DIAGRAM_META = {
     "node_rsa_dec": {
         "title": "Giải mã RSA khóa K'",
         "kind": "Khối xử lý phía Bob",
-        "desc": "Dùng Private Key d tính (C_key)^d mod n để khôi phục khóa phiên K'. Nếu dùng sai khóa (Eve), K' sẽ sai lệch.",
-        "formula": "K' = (C_key)^d mod n ≡ K mod n",
+        "desc": "Dùng đúng khóa bí mật RSA của Bob để khôi phục khóa phiên K'. Khi dùng sai khóa (Eve), quá trình khôi phục có thể thất bại hoặc thu được K' không đúng.",
+        "formula": "K' = (C_key)^d mod n",
     },
     "node_aes_dec": {
         "title": "Giải mã và xác thực AES-GCM",
@@ -1371,7 +1371,7 @@ def page_algorithms():
             f"• C_key: 0x{c_key:x}\n• Priv (d, n): d={d_val}, n={n_val}",
             f"1. Nạp C_key: 0x{c_key:x}\n"
             f"2. Nạp Private Key d: {d_val}\n"
-            f"3. Định lý Euler: K' = (C_key)^d mod n ≡ K mod n\n"
+            f"3. Định lý Euler: K' = (C_key)^d mod n\n"
             f"4. Chuyển K' về 16 bytes AES",
             f"• K' khôi phục (16B):\n  {k_rec_bytes.hex()}\n\n"
             f"• K gốc:\n  {alg_data['k_bytes'].hex()}\n\n"
