@@ -449,7 +449,7 @@ def page_integrated():
         aes_sub = f"C_data ({len(state['ciphertext'])}B)" if state["ciphertext"] else "CTR + GHASH"
         rsa_enc_sub = f"0x{state['enc_session_key']:x}"[:13] + "…" if state["enc_session_key"] else "K^e mod n"
         net_sub = "BIT-FLIPPED!" if state["is_tampered"] else ("Đã truyền TCP" if st["network"] == "success" else "JSON 4 trường")
-        rsa_dec_sub = ("Khóa giả Eve!" if state["use_wrong_key"] else short_hex(state["recovered_key"], 12)) if state["recovered_key"] else "(C_key)^d mod n"
+        rsa_dec_sub = ("Khóa giả Eve!" if state["use_wrong_key"] else short_hex(state["recovered_key"], 12)) if state["recovered_key"] else ("LỖI GIẢI MÃ!" if st["rsa_dec"] == "error" else "(C_key)^d mod n")
         aes_dec_sub = "Tag HỢP LỆ" if st["aes_dec"] == "success" else ("LỖI TAG!" if st["aes_dec"] == "error" else "GHASH + CTR")
         m_out_sub = (state["decrypted_text"][:14] + "…") if state["decrypted_text"] and len(state["decrypted_text"]) > 14 else (state["decrypted_text"] or ("BỊ HỦY" if st["m_out"] == "error" else "Chờ giải mã"))
 
@@ -567,6 +567,9 @@ def page_integrated():
             )
 
         if item_id in ("node_rsa_dec", "link_k_dec"):
+            if state["step_status"]["rsa_dec"] == "error" and not state["recovered_key"]:
+                err_msg = state["decrypt_error"] or "Không thể khôi phục khóa phiên AES hợp lệ bằng khóa bí mật đã sử dụng."
+                return f"Trạng thái: THẤT BẠI\nChi tiết  : {err_msg}"
             if not state["recovered_key"]:
                 return "Chưa thực hiện giải mã RSA."
             match_str = "KHỚP K GỐC" if state["recovered_key"] == state["session_key"] else "SAI KHÁC K GỐC (Dùng sai khóa)"
