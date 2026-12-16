@@ -450,7 +450,7 @@ def page_integrated():
         rsa_enc_sub = f"0x{state['enc_session_key']:x}"[:13] + "…" if state["enc_session_key"] else "K^e mod n"
         net_sub = "BIT-FLIPPED!" if state["is_tampered"] else ("Đã truyền TCP" if st["network"] == "success" else "JSON 4 trường")
         rsa_dec_sub = ("Khóa giả Eve!" if state["use_wrong_key"] else short_hex(state["recovered_key"], 12)) if state["recovered_key"] else ("LỖI GIẢI MÃ!" if st["rsa_dec"] == "error" else "(C_key)^d mod n")
-        aes_dec_sub = "Tag HỢP LỆ" if st["aes_dec"] == "success" else ("LỖI TAG!" if st["aes_dec"] == "error" else "GHASH + CTR")
+        aes_dec_sub = "Tag HỢP LỆ" if st["aes_dec"] == "success" else ("LỖI TAG!" if st["aes_dec"] == "error" else "Decrypt & Verify")
         m_out_sub = (state["decrypted_text"][:14] + "…") if state["decrypted_text"] and len(state["decrypted_text"]) > 14 else (state["decrypted_text"] or ("BỊ HỦY" if st["m_out"] == "error" else "Chờ giải mã"))
 
         e_val, n_val = state["bob_pub"]
@@ -480,7 +480,7 @@ def page_integrated():
             node("node_net", 410, 130, 140, 68, "Kênh TCP :5000", net_sub, st["network"], "MITM!" if state["is_tampered"] else "TCP"),
             node("node_keygen", 415, 316, 130, 56, "Cặp khóa RSA", keygen_sub, st["keygen"], "512b", dashed=True),
             node("node_rsa_dec", 645, 190, 120, 56, "RSA Decrypt", rsa_dec_sub, st["rsa_dec"], "EVE!" if state["use_wrong_key"] else "BOB"),
-            node("node_aes_dec", 645, 66, 120, 56, "GHASH & AES", aes_dec_sub, st["aes_dec"], "BOB"),
+            node("node_aes_dec", 645, 66, 120, 56, "AES-GCM Dec", aes_dec_sub, st["aes_dec"], "BOB"),
             node("node_m_out", 805, 66, 120, 56, "Bản rõ M'", m_out_sub, st["m_out"], "OUTPUT"),
         ])
 
@@ -577,15 +577,15 @@ def page_integrated():
 
         if item_id in ("node_aes_dec", "link_net_aes", "node_m_out", "link_aes_mout"):
             if state["decrypt_error"]:
-                return f"Trạng thái: THẤT BẠI (Hủy gói tin)\nChi tiết  : {state['decrypt_error']}"
+                return f"Trạng thái: THẤT BẠI (Từ chối gói tin)\nChi tiết  : {state['decrypt_error']}"
             if state["decrypted_text"] is not None:
                 return (
-                    f"GHASH Tag : HỢP LỆ (Khớp 100%)\n"
-                    f"M'        = \"{state['decrypted_text']}\"\n"
-                    f"M' == M   : {state['decrypted_text'] == m_val}"
+                    f"GCM Tag : HỢP LỆ\n"
+                    f"M'      = \"{state['decrypted_text']}\"\n"
+                    f"M' == M : {state['decrypted_text'] == m_val}"
                 )
             if state["ciphertext"]:
-                return f"Đang chờ Bob kiểm thực & giải mã.\nIV  : {state['nonce'].hex()}\nTag : {state['auth_tag'].hex()}"
+                return f"Đang chờ Bob xác thực & giải mã.\nIV  : {state['nonce'].hex()}\nTag : {state['auth_tag'].hex()}"
             return "Chưa có dữ liệu bản mã."
 
         return "—"
@@ -802,7 +802,7 @@ def page_integrated():
         if not state["recovered_key"]:
             notify("Giải mã RSA để lấy K' trước", "amber")
             return
-        set_busy(True, "Xác thực GHASH & Giải mã AES")
+        set_busy(True, "Giải mã và xác thực AES-GCM")
         state["selected_id"] = "node_aes_dec"
         state["step_status"]["aes_dec"] = "active"
         refresh_ui()
@@ -819,14 +819,14 @@ def page_integrated():
             state["step_status"]["aes_dec"] = "success"
             state["step_status"]["m_out"] = "success"
             state["selected_id"] = "node_m_out"
-            log_math(f"[GHASH OK] Tag trùng khớp! M' = \"{state['decrypted_text']}\"")
-            notify("Xác thực GHASH & giải mã thành công!", "emerald")
+            log_math(f"[GCM VERIFY OK] Tag trùng khớp! M' = \"{state['decrypted_text']}\"")
+            notify("Giải mã và xác thực AES-GCM thành công!", "emerald")
         except Exception as err:
             state["decrypted_text"] = None
             state["decrypt_error"] = str(err)
             state["step_status"]["aes_dec"] = "error"
             state["step_status"]["m_out"] = "error"
-            log_math(f"[GHASH LỖI] {err} -> Hủy gói tin!")
+            log_math(f"[GCM VERIFY LỖI] {err} -> Từ chối gói tin!")
             notify("Kiểm tra Auth Tag thất bại!", "red")
         refresh_ui()
         set_busy(False)
@@ -916,7 +916,7 @@ def page_integrated():
                 ui.button("3. RSA Enc", on_click=action_rsa_encrypt_key).props("dense unelevated").classes("text-[11px] bg-indigo-600 text-white px-2")
                 ui.button("4. Gửi TCP", on_click=action_send_packet).props("dense unelevated").classes("text-[11px] bg-purple-600 text-white px-2")
                 ui.button("5. RSA Dec", on_click=action_rsa_decrypt_key).props("dense unelevated").classes("text-[11px] bg-teal-700 text-white px-2")
-                ui.button("6. GHASH & AES Dec", on_click=action_aes_decrypt_data).props("dense unelevated").classes("text-[11px] bg-emerald-600 text-white px-2")
+                ui.button("6. AES-GCM Dec & Verify", on_click=action_aes_decrypt_data).props("dense unelevated").classes("text-[11px] bg-emerald-600 text-white px-2")
 
         # ---------------------------------------------------------------------
         # KHUNG CHÍNH: SƠ ĐỒ SVG (TRÁI) + INSPECTOR PANEL (PHẢI)
