@@ -94,9 +94,9 @@ DIAGRAM_META = {
         "formula": "Pub = (e, n)  |  Priv = (d, n)",
     },
     "node_net": {
-        "title": "Kênh mạng TCP (:5000)",
+        "title": "Mô phỏng kênh TCP (:5000)",
         "kind": "Kênh truyền không tin cậy",
-        "desc": "Đóng gói JSON gồm C_key, IV, C_data, Tag kèm 4-byte header độ dài. Kẻ tấn công MITM có thể sửa bit trên kênh này.",
+        "desc": "Đóng gói JSON gồm C_key, IV, C_data, Tag kèm 4-byte header độ dài. Mô phỏng thao tác sửa 1 byte bản mã trên kênh này.",
         "formula": "Frame = [4B Length] || JSON(C_key, IV, C_data, Tag)",
     },
     "node_rsa_dec": {
@@ -448,7 +448,7 @@ def page_integrated():
         k_sub = short_hex(state["session_key"], 12)
         aes_sub = f"C_data ({len(state['ciphertext'])}B)" if state["ciphertext"] else "CTR + GHASH"
         rsa_enc_sub = f"0x{state['enc_session_key']:x}"[:13] + "…" if state["enc_session_key"] else "K^e mod n"
-        net_sub = "BIT-FLIPPED!" if state["is_tampered"] else ("Đã truyền TCP" if st["network"] == "success" else "JSON 4 trường")
+        net_sub = "CIPHERTEXT MODIFIED" if state["is_tampered"] else ("Đã truyền TCP" if st["network"] == "success" else "JSON 4 trường")
         rsa_dec_sub = ("Khóa giả Eve!" if state["use_wrong_key"] else short_hex(state["recovered_key"], 12)) if state["recovered_key"] else ("LỖI GIẢI MÃ!" if st["rsa_dec"] == "error" else "(C_key)^d mod n")
         aes_dec_sub = "Tag HỢP LỆ" if st["aes_dec"] == "success" else ("LỖI TAG!" if st["aes_dec"] == "error" else "Decrypt & Verify")
         m_out_sub = (state["decrypted_text"][:14] + "…") if state["decrypted_text"] and len(state["decrypted_text"]) > 14 else (state["decrypted_text"] or ("BỊ HỦY" if st["m_out"] == "error" else "Chờ giải mã"))
@@ -477,7 +477,7 @@ def page_integrated():
             node("node_k", 35, 190, 120, 56, "Khóa phiên K", k_sub, st["k"], "128b", dashed=True),
             node("node_aes_enc", 195, 66, 120, 56, "AES-128-GCM", aes_sub, st["aes_enc"], "ALICE"),
             node("node_rsa_enc", 195, 190, 120, 56, "RSA Encrypt", rsa_enc_sub, st["rsa_enc"], "ALICE"),
-            node("node_net", 410, 130, 140, 68, "Kênh TCP :5000", net_sub, st["network"], "MITM!" if state["is_tampered"] else "TCP"),
+            node("node_net", 410, 130, 140, 68, "Mô phỏng TCP :5000", net_sub, st["network"], "TAMPERED" if state["is_tampered"] else "TCP"),
             node("node_keygen", 415, 316, 130, 56, "Cặp khóa RSA", keygen_sub, st["keygen"], "512b", dashed=True),
             node("node_rsa_dec", 645, 190, 120, 56, "RSA Decrypt", rsa_dec_sub, st["rsa_dec"], "EVE!" if state["use_wrong_key"] else "BOB"),
             node("node_aes_dec", 645, 66, 120, 56, "AES-GCM Dec", aes_dec_sub, st["aes_dec"], "BOB"),
@@ -556,7 +556,7 @@ def page_integrated():
         if item_id == "node_net":
             if state["step_status"]["network"] == "waiting":
                 return "Chưa đóng gói & truyền qua TCP."
-            prefix = "[CẢNH BÁO MITM: C_data[0] ^= 0xFF]\n" if state["is_tampered"] else ""
+            prefix = "[CẢNH BÁO SỬA ĐỔI: C_data[0] ^= 0xFF]\n" if state["is_tampered"] else ""
             return (
                 f"{prefix}{{\n"
                 f'  "C_key": "0x{state["enc_session_key"]:x}",\n'
@@ -740,7 +740,7 @@ def page_integrated():
             notify("Chạy AES-GCM và RSA Enc trước", "amber")
             return
         if state["is_tampered"]:
-            notify("Gói tin đã bị sửa bit trước đó", "amber")
+            notify("Bản mã đã bị sửa 1 byte trước đó", "amber")
             return
         tampered = bytearray(state["ciphertext"])
         tampered[0] ^= 0xFF
@@ -748,9 +748,9 @@ def page_integrated():
         state["is_tampered"] = True
         state["selected_id"] = "node_net"
         state["step_status"]["network"] = "error"
-        log_math("[MITM] Bit-Flip C_data[0] ^= 0xFF -> Bản mã bị biến đổi trên kênh truyền!")
+        log_math("[TAMPER] C_data[0] ^= 0xFF -> Đã sửa 1 byte bản mã trên kênh truyền!")
         refresh_ui()
-        notify("MITM: Đã sửa 1 byte C_data", "red")
+        notify("Đã sửa 1 byte bản mã C_data", "red")
 
     def action_toggle_wrong_key():
         if state["is_busy"]:
@@ -905,7 +905,7 @@ def page_integrated():
 
                 ui.separator().props("vertical").classes("h-6 mx-1")
 
-                btn_tamper = ui.button("Sửa 1B (MITM)", icon="warning", on_click=action_simulate_tamper).props("outline dense").classes("text-xs px-2")
+                btn_tamper = ui.button("Sửa 1 byte bản mã", icon="warning", on_click=action_simulate_tamper).props("outline dense").classes("text-xs px-2")
                 btn_wrong_key = ui.button("Sai khóa (Eve)", icon="no_encryption", on_click=action_toggle_wrong_key).props("outline dense").classes("text-xs px-2")
 
             # Step-by-step micro bar
@@ -931,7 +931,7 @@ def page_integrated():
                     with ui.row().classes("items-center gap-2 text-[10px] font-semibold text-slate-500"):
                         ui.label("● Xanh: Xong").classes("text-emerald-600")
                         ui.label("● Vàng: Đang chạy").classes("text-amber-600")
-                        ui.label("● Đỏ: Lỗi/MITM").classes("text-rose-600")
+                        ui.label("● Đỏ: Lỗi / Sửa đổi").classes("text-rose-600")
                         ui.label("● Tím: Đang chọn").classes("text-indigo-600")
 
                 svg_holder = ui.html(build_svg(), sanitize=False).classes("w-full")
