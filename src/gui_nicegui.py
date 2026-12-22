@@ -1026,7 +1026,7 @@ def page_algorithms():
         "rsa_dec": ("K' = C_key^d mod n", "Dùng khóa bí mật d và định lý Euler để khôi phục chính xác khóa phiên K' ≡ K (mod n)."),
         # AES-128 SPN & GCM sub-nodes
         "AddRoundKey": ("AddRoundKey", "XOR trực tiếp ma trận State 4×4 với Round Key 128-bit sinh từ lịch khóa (Key Schedule)."),
-        "SubBytes": ("SubBytes (S-Box)", "Thay thế phi tuyến từng byte qua bảng S-Box dựa trên nghịch đảo trong trường GF(2⁸)."),
+        "SubBytes": ("SubBytes (S-Box)", "Thay thế từng byte bằng bảng S-box được xây dựng từ phép nghịch đảo nhân trong GF(2⁸) kết hợp phép biến đổi afin."),
         "ShiftRows": ("ShiftRows", "Dịch vòng trái các hàng 1, 2, 3 của ma trận State lần lượt 1, 2, 3 byte để khuếch tán ngang."),
         "MixColumns": ("MixColumns", "Nhân từng cột State với ma trận cố định trên GF(2⁸) tạo khuếch tán mạnh giữa các byte."),
         "J_0": ("J_0 (Initial Counter)", "Ghép Nonce/IV 96-bit với 31 bit 0 và 1 bit 1 (IV || 0³¹1) làm bộ đếm gốc tính Auth Tag."),
@@ -1114,7 +1114,7 @@ def page_algorithms():
             ("SubBytes", 184, "SubBytes", "S-Box 8-bit"),
             ("ShiftRows", 354, "ShiftRows", "Dịch vòng hàng"),
             ("MixColumns", 524, "MixColumns", "Ma trận GF(2⁸)"),
-            ("AddRoundKey", 694, "AddRoundKey (R10)", "XOR Key cuối"),
+            ("AddRoundKey", 694, "AddRoundKey", "XOR RoundKey"),
         ]
         gcm_nodes = [
             ("J_0", 14, "J_0", "IV || 0³¹1"),
@@ -1124,10 +1124,10 @@ def page_algorithms():
             ("Tag", 694, "Auth Tag (16B)", "X_m ⊕ AES_K(J_0)"),
         ]
         parts = [
-            '<svg viewBox="0 0 860 194" class="w-full h-auto select-none">',
+            '<svg viewBox="0 0 860 206" class="w-full h-auto select-none">',
             '<defs><marker id="alg-arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">'
             '<path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/></marker></defs>',
-            '<text x="14" y="14" font-size="10" font-weight="700" fill="#1d4ed8">AES-128 SPN (10 Vòng)</text>',
+            '<text x="14" y="14" font-size="10" font-weight="700" fill="#1d4ed8">AES-128: Vòng 0 chỉ AddRoundKey • Vòng 1–9 đủ 4 phép biến đổi • Vòng 10 bỏ MixColumns</text>',
             '<text x="14" y="106" font-size="10" font-weight="700" fill="#047857">GCM Mode (CTR + Xác thực GHASH)</text>',
         ]
         for row_y, row_nodes, hl_stroke, hl_fill in [
