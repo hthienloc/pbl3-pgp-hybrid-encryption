@@ -1011,10 +1011,10 @@ def page_algorithms():
 
     STAGE_META = {
         1: {"num": "1", "title": "Sinh khóa RSA-512", "sub": "Bob • p, q, n, e, d", "color": "teal", "col_titles": ("THAM SỐ", "XỬ LÝ SỐ HỌC", "OUTPUT (e, n, d)")},
-        2: {"num": "2", "title": "Mã hóa AES-128-GCM", "sub": "Alice • K, IV, C_data, Tag", "color": "blue", "col_titles": ("INPUT (M, K)", "XỬ LÝ CTR & GHASH", "OUTPUT (IV, C_data, Tag)")},
+        2: {"num": "2", "title": "Mã hóa AES-128-GCM", "sub": "Alice • K, IV, C_data, Tag", "color": "blue", "col_titles": ("INPUT (M, K)", "XỬ LÝ CTR & GHASH", "THÔNG SỐ & KẾT QUẢ MÃ HÓA")},
         3: {"num": "3", "title": "Mã hóa RSA (K → C_key)", "sub": "Alice • K^e mod n", "color": "indigo", "col_titles": ("INPUT (K, e, n)", "XỬ LÝ SỐ HỌC", "OUTPUT (C_key)")},
         4: {"num": "4", "title": "Giải mã RSA (C_key → K')", "sub": "Bob • (C_key)^d mod n", "color": "cyan", "col_titles": ("INPUT (C_key, d, n)", "XỬ LÝ (ĐỊNH LÝ EULER)", "OUTPUT (K')")},
-        5: {"num": "5", "title": "Giải mã & GHASH (M')", "sub": "Bob • Verify Tag & CTR", "color": "emerald", "col_titles": ("INPUT (K', IV, C_data, Tag)", "KIỂM THỰC GHASH & CTR", "OUTPUT (M')")},
+        5: {"num": "5", "title": "Giải mã & xác thực AES-GCM (M')", "sub": "Bob • Verify Tag & CTR", "color": "emerald", "col_titles": ("INPUT (K', IV, C_data, Tag)", "XÁC THỰC GCM & GIẢI MÃ CTR", "OUTPUT (M')")},
     }
 
     SUBNODE_INFO = {
@@ -1032,8 +1032,8 @@ def page_algorithms():
         "J_0": ("J_0 (Initial Counter)", "Ghép Nonce/IV 96-bit với 31 bit 0 và 1 bit 1 (IV || 0³¹1) làm bộ đếm gốc tính Auth Tag."),
         "CB_i": ("CB_i (Counter Block)", "Tăng bộ đếm 32-bit cuối khối lên 1 cho mỗi khối bản rõ 128-bit (CB_i = inc₃₂(CB_{i-1}))."),
         "CTR": ("CTR XOR", "Mã hóa/giải mã luồng bằng cách XOR bản rõ P_i với khối khóa AES_K(CB_i) mà không cần padding."),
-        "GHASH": ("GHASH GF(2¹²⁸)", "Nhân dồn Horner bản mã C_data và độ dài trên trường Galois GF(2¹²⁸) với khóa H = AES_K(0¹²⁸)."),
-        "Tag": ("Auth Tag (16B)", "XOR kết quả GHASH cuối cùng X_m với AES_K(J_0) để tạo thẻ xác thực toàn vẹn 128-bit."),
+        "GHASH": ("Tích lũy GHASH", "Tính tích lũy GHASH trên các khối bản mã C_data và khối độ dài (len_64(A) || len_64(C)) trên GF(2¹²⁸) với khóa H = AES_K(0¹²⁸); AAD rỗng ⇒ len_64(A) = 0."),
+        "Tag": ("Auth Tag (16B)", "Tạo thẻ xác thực 128-bit bằng Tag = S ⊕ AES_K(J_0), với S là kết quả GHASH sau khi xử lý cả khối độ dài."),
     }
 
     def _short_hex(b: bytes | None, limit: int = 24) -> str:
@@ -1120,19 +1120,19 @@ def page_algorithms():
             ("J_0", 14, "J_0", "IV || 0³¹1"),
             ("CB_i", 184, "CB_i", "Counter tăng dần"),
             ("CTR", 354, "CTR XOR", "P_i ⊕ AES_K(CB_i)"),
-            ("GHASH", 524, "GHASH GF(2¹²⁸)", "Nhân Horner"),
-            ("Tag", 694, "Auth Tag (16B)", "X_m ⊕ AES_K(J_0)"),
+            ("GHASH", 524, "Tích lũy GHASH", "S gồm khối độ dài"),
+            ("Tag", 694, "Auth Tag (16B)", "S ⊕ AES_K(J_0)"),
         ]
         parts = [
             '<svg viewBox="0 0 860 206" class="w-full h-auto select-none">',
             '<defs><marker id="alg-arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">'
             '<path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/></marker></defs>',
             '<text x="14" y="14" font-size="10" font-weight="700" fill="#1d4ed8">AES-128: Vòng 0 chỉ AddRoundKey • Vòng 1–9 đủ 4 phép biến đổi • Vòng 10 bỏ MixColumns</text>',
-            '<text x="14" y="106" font-size="10" font-weight="700" fill="#047857">GCM Mode (CTR + Xác thực GHASH)</text>',
+            '<text x="14" y="114" font-size="10" font-weight="700" fill="#047857">GCM Mode (CTR + Tích lũy GHASH + XOR AES_K(J_0))</text>',
         ]
         for row_y, row_nodes, hl_stroke, hl_fill in [
             (22, spn_nodes, "#2563eb", "#eff6ff"),
-            (114, gcm_nodes, "#059669", "#ecfdf5"),
+            (122, gcm_nodes, "#059669", "#ecfdf5"),
         ]:
             for x1, x2 in [(164, 184), (334, 354), (504, 524), (674, 694)]:
                 parts.append(f'<line x1="{x1}" y1="{row_y + 32}" x2="{x2 - 2}" y2="{row_y + 32}" stroke="#94a3b8" stroke-width="2" marker-end="url(#alg-arr2)"/>')
@@ -1285,11 +1285,12 @@ def page_algorithms():
 
         alg_data["stage_details"][2] = (
             f"• Thông điệp M ({len(m_bytes)}B):\n  \"{msg}\"\n\n• Khóa phiên K (128-bit):\n  {k_bytes.hex()}",
-            f"1. Sinh khóa phiên K 128-bit (16B) bằng CSPRNG\n"
-            f"2. Sinh Nonce / IV 12 bytes (96-bit)\n"
-            f"3. Mã hóa CTR Mode: C_i = P_i ⊕ AES_K(CB_i)\n"
-            f"4. Nhân Horner trên GF(2^128) sinh Auth Tag (16B)",
-            f"• Khóa phiên K (16B):\n  {k_bytes.hex()}\n\n"
+            f"1. Sinh khóa phiên K 128 bit bằng CSPRNG\n"
+            f"2. Sinh Nonce 96 bit và khởi tạo J_0\n"
+            f"3. Mã hóa dữ liệu bằng chế độ CTR: C_i = P_i ⊕ AES_K(CB_i)\n"
+            f"4. Tính GHASH trên bản mã và khối độ dài (AAD rỗng)\n"
+            f"5. Tạo Tag = S ⊕ AES_K(J_0)",
+            f"• Khóa phiên K (16B — chỉ hiển thị mô phỏng, không truyền trực tiếp):\n  {k_bytes.hex()}\n\n"
             f"• Nonce / IV (12B):\n  {iv.hex()}\n\n"
             f"• C_data ({len(c_data)}B):\n  {c_data.hex()}\n\n"
             f"• Auth Tag (16B):\n  {tag.hex()}",
@@ -1421,7 +1422,7 @@ def page_algorithms():
             alg_data["stage_details"][5] = (
                 in_k5,
                 f"1. Nạp K' từ Khối 4 và (IV, C_data, Tag) từ Khối 2\n"
-                f"2. Xác thực GHASH trên GF(2^128): Tag khớp!\n"
+                f"2. Kiểm tra thẻ xác thực GCM Tag' = S' ⊕ AES_K'(J_0): Khớp Tag!\n"
                 f"3. Giải mã CTR: P_i = C_i ⊕ AES_K'(CB_i)\n"
                 f"4. Giải mã UTF-8 thành chuỗi M'",
                 f"• Bản rõ khôi phục M':\n  \"{msg_recovered}\"\n\n"
