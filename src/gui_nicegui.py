@@ -949,11 +949,11 @@ def page_integrated():
 
                     with ui.card().classes("w-full p-2 bg-slate-50 border border-slate-200 rounded-lg"):
                         ui.label("Cơ chế / Công thức").classes("text-[10px] font-bold uppercase text-slate-400")
-                        lbl_ins_formula = ui.html("", sanitize=False).classes("text-[11px] font-mono font-semibold text-indigo-700 break-all")
+                        lbl_ins_formula = ui.html("", sanitize=False).classes("text-[11px] font-mono font-semibold text-indigo-700 break-words")
 
                     with ui.card().classes("w-full p-2.5 bg-slate-900 text-slate-100 rounded-lg"):
                         ui.label("Dữ liệu thực tế (Live)").classes("text-[10px] font-bold uppercase text-emerald-400 mb-1")
-                        lbl_ins_live = ui.html("", sanitize=False).classes("text-[11px] font-mono whitespace-pre-wrap break-all leading-relaxed")
+                        lbl_ins_live = ui.html("", sanitize=False).classes("text-[11px] font-mono whitespace-pre-wrap break-words leading-relaxed")
 
                 ui.label("Mẹo: Click trực tiếp lên bất kỳ mũi tên nào để xem dữ liệu truyền qua liên kết đó.").classes("text-[10px] text-slate-400 italic pt-2")
 
@@ -1579,13 +1579,13 @@ def page_algorithms():
             with ui.grid(columns=3).classes("w-full gap-3 items-stretch"):
                 with ui.card().classes("p-3 bg-slate-50 rounded-lg border border-slate-200"):
                     lbl_col1_title = ui.html("INPUT", sanitize=False).classes("text-[11px] font-bold text-slate-600 uppercase border-b pb-1")
-                    txt_col1 = ui.html("", sanitize=False).classes("text-xs font-mono text-slate-700 whitespace-pre-wrap break-all mt-2 max-h-48 overflow-y-auto")
+                    txt_col1 = ui.html("", sanitize=False).classes("text-xs font-mono text-slate-700 whitespace-pre-wrap [overflow-wrap:anywhere] mt-2 max-h-48 overflow-y-auto")
                 with ui.card().classes("p-3 bg-indigo-50/40 rounded-lg border border-indigo-200"):
                     lbl_col2_title = ui.html("XỬ LÝ", sanitize=False).classes("text-[11px] font-bold text-indigo-800 uppercase border-b border-indigo-200 pb-1")
-                    txt_col2 = ui.html("", sanitize=False).classes("text-xs font-mono text-slate-700 whitespace-pre-wrap break-all mt-2 max-h-48 overflow-y-auto")
+                    txt_col2 = ui.html("", sanitize=False).classes("text-xs font-mono text-slate-700 whitespace-pre-wrap [overflow-wrap:anywhere] mt-2 max-h-48 overflow-y-auto")
                 with ui.card().classes("p-3 bg-emerald-50/40 rounded-lg border border-emerald-200"):
                     lbl_col3_title = ui.html("OUTPUT", sanitize=False).classes("text-[11px] font-bold text-emerald-800 uppercase border-b border-emerald-200 pb-1")
-                    txt_col3 = ui.html("", sanitize=False).classes("text-xs font-mono text-slate-800 whitespace-pre-wrap break-all mt-2 max-h-48 overflow-y-auto")
+                    txt_col3 = ui.html("", sanitize=False).classes("text-xs font-mono text-slate-800 whitespace-pre-wrap [overflow-wrap:anywhere] mt-2 max-h-48 overflow-y-auto")
 
     execute_rsa_keygen(silent=True)
 
