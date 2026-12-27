@@ -1,14 +1,14 @@
-# Typst cache & temporary outputs
-*.pdf-preview*
-/tmp/
-
-# Python cache
+# Python cache & virtual environments
 __pycache__/
 *.py[cod]
 *$py.class
 .venv/
 env/
 
-# Generated local keypairs
+# Generated local RSA keypairs
 bob_private.json
 bob_public.json
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
